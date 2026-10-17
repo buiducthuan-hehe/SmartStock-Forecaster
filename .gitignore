@@ -218,3 +218,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ===== SmartStock =====
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.csv
+!data/sample/*.csv
+
+# Cấu hình bí mật
+.env
+
+# Môi trường và file tạm
+venv/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
