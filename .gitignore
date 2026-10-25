@@ -235,3 +235,6 @@ venv/
 .venv/
 __pycache__/
 .ipynb_checkpoints/
+
+# Kaggle API credentials
+kaggle.json
