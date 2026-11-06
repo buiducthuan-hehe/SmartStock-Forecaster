@@ -220,21 +220,21 @@ __marimo__/
 .streamlit/secrets.toml
 
 # ===== SmartStock =====
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
+# Dữ liệu Kaggle và sản phẩm phái sinh: KHÔNG đưa lên Git
+smartstock/data/raw_data/*
+smartstock/data/processed/*
+smartstock/model/saved_models/*
+report/demo/*
+!smartstock/data/raw_data/.gitkeep
+!smartstock/data/processed/.gitkeep
+!smartstock/model/saved_models/.gitkeep
+!report/demo/.gitkeep
 *.csv
-!data/sample/*.csv
+!smartstock/data/sample/*.csv
 
-# Cấu hình bí mật
+# Cấu hình bí mật và rác
 .env
-
-# Môi trường và file tạm
 venv/
 .venv/
 __pycache__/
 .ipynb_checkpoints/
-
-# Kaggle API credentials
-kaggle.json
