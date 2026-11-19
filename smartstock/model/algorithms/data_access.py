@@ -1,39 +1,30 @@
 from __future__ import annotations
-
 import os
 from dataclasses import dataclass
 from pathlib import Path
-
 import pandas as pd
-
 from smartstock.model.algorithms.evaluation import (
     make_rolling_origin_frame,
     reference_fingerprint,
     build_reference,
 )
-
 SMARTSTOCK_DIR = Path(__file__).resolve().parents[2]
 REPO_ROOT = SMARTSTOCK_DIR.parent
 PROCESSED_DIR = SMARTSTOCK_DIR / "data" / "processed"
-
 TRAIN_FILE = PROCESSED_DIR / "train_2013_2016.csv"
 VAL_FILE = PROCESSED_DIR / "val_2017_01_09.csv"
 VAL_FEATURE_FILE = PROCESSED_DIR / "val_features_7d.csv"
 TEST_FILE = PROCESSED_DIR / "test_2017_10_12.csv"
-
 SCOPE_STORE = 1
 SCOPE_ITEMS = tuple(range(1, 21))
-
 TRAIN_START, TRAIN_END = "2013-01-01", "2016-12-31"
 VAL_START, VAL_END = "2017-01-01", "2017-09-30"
 TEST_START, TEST_END = "2017-10-01", "2017-12-31"
-
 KEY_COLUMNS = ["store", "item", "date"]
 FEATURE_REQUIRED_COLUMNS = [
     "store", "item", "origin_date", "forecast_date", "horizon", "target_sales",
 ]
 ENV_KAGGLE = "SMARTSTOCK_KAGGLE_TRAIN"
-
 @dataclass
 class Splits:
     train: pd.DataFrame
@@ -59,7 +50,6 @@ def find_kaggle_train(explicit: str | Path | None = None) -> Path | None:
         if path.is_file():
             return path
     return None
-
 def read_kaggle_train(path: str | Path) -> pd.DataFrame:
     """Doc train.csv (date, store, item, sales) va kiem tra dinh dang."""
     path = Path(path)
@@ -77,13 +67,11 @@ def read_kaggle_train(path: str | Path) -> pd.DataFrame:
     frame["date"] = pd.to_datetime(frame["date"])
     frame["sales"] = pd.to_numeric(frame["sales"], errors="raise")
     return frame
-
 def build_splits_from_kaggle(path: str | Path, include_test: bool = False) -> Splits:
     """Tai tao dung cac split cua Role A tu Kaggle train.csv."""
     raw = read_kaggle_train(path)
     raw = raw[(raw["store"] == SCOPE_STORE) & (raw["item"].isin(SCOPE_ITEMS))]
     raw = raw.sort_values(["store", "item", "date"]).reset_index(drop=True)
-
     expected_days = pd.date_range(TRAIN_START, TEST_END, freq="D")
     for item, group in raw.groupby("item"):
         if len(group) != len(expected_days) or not (
@@ -98,11 +86,9 @@ def build_splits_from_kaggle(path: str | Path, include_test: bool = False) -> Sp
         raise ValueError("train.csv khong du item 1..20 cho store 1.")
     if raw["sales"].isna().any() or (raw["sales"] < 0).any():
         raise ValueError("sales trong train.csv bi thieu hoac am.")
-
     def cut(start: str, end: str) -> pd.DataFrame:
         mask = raw["date"].between(start, end)
         return raw.loc[mask].reset_index(drop=True)
-
     train, val, test = (
         cut(TRAIN_START, TRAIN_END), cut(VAL_START, VAL_END), cut(TEST_START, TEST_END),
     )
@@ -111,7 +97,6 @@ def build_splits_from_kaggle(path: str | Path, include_test: bool = False) -> Sp
     )
     return Splits(train, val, val_features, test if include_test else None,
                   source=f"kaggle:{Path(path)}")
-
 # Role A 
 def _validate_split_frame(label: str, frame: pd.DataFrame) -> None:
     missing = set(KEY_COLUMNS + ["sales"]) - set(frame.columns)
@@ -121,7 +106,6 @@ def _validate_split_frame(label: str, frame: pd.DataFrame) -> None:
         raise ValueError(f"{label} co gia tri thieu.")
     if frame.duplicated(KEY_COLUMNS).any():
         raise ValueError(f"{label} co khoa (store,item,date) bi trung.")
-
 def read_role_a_files(
     train_path=TRAIN_FILE, val_path=VAL_FILE, val_features_path=VAL_FEATURE_FILE,
     test_path: str | Path | None = None,
@@ -148,16 +132,13 @@ def read_role_a_files(
     if missing:
         raise ValueError(f"val_features_7d.csv thieu cot: {sorted(missing)}")
     return Splits(train, val, val_features, test, source="role_a")
-
 def load_splits(
     include_test: bool = False,
     kaggle_train: str | Path | None = None,
     source: str = "auto",
 ) -> Splits:
-  
     if source not in {"auto", "role_a", "kaggle"}:
         raise ValueError("source phai la auto, role_a hoac kaggle.")
-
     role_a_ready = all(p.is_file() for p in (TRAIN_FILE, VAL_FILE, VAL_FEATURE_FILE)) and (
         TEST_FILE.is_file() or not include_test
     )
@@ -178,7 +159,6 @@ def load_splits(
             f"hoac dat bien moi truong {ENV_KAGGLE}."
         )
     return build_splits_from_kaggle(kaggle_path, include_test=include_test)
-
 def verify_role_a_against_kaggle(kaggle_train: str | Path | None = None) -> list[str]:
     """Doi chieu file Role A voi Kaggle train.csv. Tra ve danh sach van de (rong = khop)."""
     kaggle_path = find_kaggle_train(kaggle_train)
@@ -186,7 +166,6 @@ def verify_role_a_against_kaggle(kaggle_train: str | Path | None = None) -> list
         return ["Khong tim thay Kaggle train.csv de doi chieu."]
     role_a = read_role_a_files(test_path=TEST_FILE if TEST_FILE.is_file() else None)
     kaggle = build_splits_from_kaggle(kaggle_path, include_test=role_a.test is not None)
-
     issues: list[str] = []
     pairs = [("train", role_a.train, kaggle.train), ("validation", role_a.val, kaggle.val)]
     if role_a.test is not None:
@@ -201,7 +180,6 @@ def verify_role_a_against_kaggle(kaggle_train: str | Path | None = None) -> list
         elif not (a_sorted[["store", "item", "date"]].equals(k_sorted[["store", "item", "date"]])
                   and (a_sorted["sales"].to_numpy(float) == k_sorted["sales"].to_numpy(float)).all()):
             issues.append(f"{label}: gia tri/khoa khac Kaggle train.csv.")
-
     fp_a = reference_fingerprint(build_reference(role_a.val_features))
     fp_k = reference_fingerprint(build_reference(kaggle.val_features))
     if fp_a != fp_k:
