@@ -1,13 +1,10 @@
 from __future__ import annotations
-
 import argparse
 import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-
 import pandas as pd
-
 from smartstock.model.algorithms import data_access
 from smartstock.model.algorithms.baselines import (
     generate_baseline_predictions,
@@ -21,10 +18,8 @@ from smartstock.model.algorithms.evaluation import (
     standardize_prediction_long,
     write_benchmark,
 )
-
 LOCK_NAME = "final_test_lock.json"
 KEYS_NAME = "test_keys_7d.csv"
-
 def build_test_features(splits: data_access.Splits) -> pd.DataFrame:
     """Khung rolling-origin cho Test: origin dau = ngay cuoi Validation, horizon 1..7."""
     if splits.test is None:
@@ -33,7 +28,6 @@ def build_test_features(splits: data_access.Splits) -> pd.DataFrame:
     return make_rolling_origin_frame(
         history, first_origin=data_access.VAL_END, last_date=data_access.TEST_END,
     )
-
 def export_test_keys(
     out_dir: str | Path | None = None,
     kaggle_train: str | Path | None = None,
@@ -47,10 +41,8 @@ def export_test_keys(
     path = out / KEYS_NAME
     reference[KEY_LONG].to_csv(path, index=False)
     return path
-
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
-
 def run_final_test(
     prediction_files: list[str | Path],
     model_names: list[str] | None = None,
@@ -78,11 +70,9 @@ def run_final_test(
                 "Khong chay lai de tranh tuning theo Test. Neu that su can, dung --force "
                 "va ghi ly do trong bao cao."
             )
-
     splits = data_access.load_splits(include_test=True, kaggle_train=kaggle_train, source=source)
     features = build_test_features(splits)
     reference = build_reference(features)
-
     train_val = pd.concat([splits.train, splits.val], ignore_index=True)
     baselines = predictions_to_long(
         generate_baseline_predictions(train_val, splits.test, features)
@@ -96,9 +86,7 @@ def run_final_test(
     if combined.duplicated(KEY_LONG + ["model_name"]).any():
         raise ValueError("Trung model_name/khoa giua cac file du bao.")
     long = align_to_reference(combined, reference)
-
     write_benchmark(long, reference, out, split="test", prefix="final_test")
-
     lock = {
         "run_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "forced_rerun": bool(previous is not None),
@@ -108,14 +96,12 @@ def run_final_test(
         "prediction_files": {str(Path(f)): _sha256(Path(f)) for f in prediction_files},
     }
     lock_path.write_text(json.dumps(lock, indent=2, ensure_ascii=False), encoding="utf-8")
-
     if verbose:
         overall = pd.read_csv(out / "final_test_metrics_overall.csv")
         print("\n=== DANH GIA TEST CUOI (chay mot lan) ===")
         print(overall.to_string(index=False))
         print(f"\nDa ghi final_test_* va {LOCK_NAME} vao: {out}")
     return long
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Danh gia Test cuoi (mot lan)")
     parser.add_argument("--export-keys", action="store_true",
@@ -128,7 +114,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", choices=["auto", "role_a", "kaggle"], default="auto")
     parser.add_argument("--out-dir")
     args = parser.parse_args(argv)
-
     if args.export_keys:
         path = export_test_keys(args.out_dir, args.kaggle_train, args.source)
         print(f"Da ghi khoa Test (khong co sales): {path}")
@@ -136,6 +121,5 @@ def main(argv: list[str] | None = None) -> int:
     run_final_test(args.predictions, args.model_name, args.confirm_frozen, args.force,
                    args.out_dir, args.kaggle_train, args.source)
     return 0
-
 if __name__ == "__main__":
     raise SystemExit(main())
