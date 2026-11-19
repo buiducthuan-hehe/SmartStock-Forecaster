@@ -1,10 +1,7 @@
 from __future__ import annotations
-
 import argparse
 from pathlib import Path
-
 import pandas as pd
-
 from smartstock.model.algorithms import data_access
 from smartstock.model.algorithms.baselines import (
     generate_baseline_predictions,
@@ -18,7 +15,6 @@ from smartstock.model.algorithms.evaluation import (
     standardize_prediction_long,
     write_benchmark,
 )
-
 def compare_models(
     prediction_files: list[str | Path],
     model_names: list[str] | None = None,
@@ -31,24 +27,20 @@ def compare_models(
         include_test=False, kaggle_train=kaggle_train, source=source
     )
     reference = build_reference(splits.val_features)
-
     baselines = predictions_to_long(
         generate_baseline_predictions(splits.train, splits.val, splits.val_features)
     )
     baselines = standardize_prediction_long(baselines)
-
     frames = [baselines]
     names = list(model_names or [])
     for index, file in enumerate(prediction_files):
         raw = pd.read_csv(file)
         name = names[index] if index < len(names) else None
         frames.append(standardize_prediction_long(raw, model_name=name))
-
     combined = pd.concat(frames, ignore_index=True)
     if combined.duplicated(KEY_LONG + ["model_name"]).any():
         raise ValueError("Trung model_name/khoa giua cac file du bao.")
     long = align_to_reference(combined, reference)
-
     out = Path(out_dir) if out_dir else data_access.PROCESSED_DIR
     write_benchmark(long, reference, out, split="validation", prefix="benchmark")
     bench = build_benchmark(long)
@@ -61,7 +53,6 @@ def compare_models(
         print(bench["best_by_item"].round(2).to_string(index=False))
         print(f"\nDa ghi benchmark_* vao: {out}")
     return bench
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="So sanh mo hinh voi baseline (Validation)")
     parser.add_argument("--predictions", action="append", default=[],
