@@ -1,0 +1,11 @@
+pandas
+numpy
+matplotlib
+scikit-learn
+lightgbm
+statsmodels
+jupyter
+pytest
+fastapi
+uvicorn[standard]
+httpx
