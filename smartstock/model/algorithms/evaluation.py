@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 import hashlib
 import json
@@ -21,12 +20,10 @@ def _pair(actual: Iterable[float], predicted: Iterable[float], name: str):
     if not np.isfinite(a).all() or not np.isfinite(p).all():
         raise ValueError(f"Du lieu tinh {name} phai la so huu han.")
     return a, p
-
 def calculate_mae(actual: Iterable[float], predicted: Iterable[float]) -> float:
     """Mean Absolute Error; cang thap cang tot."""
     a, p = _pair(actual, predicted, "MAE")
     return float(np.mean(np.abs(a - p)))
-
 def calculate_wape(actual: Iterable[float], predicted: Iterable[float]) -> float:
     """WAPE theo phan tram (0-100). Mau so bang 0 thi tra NaN."""
     a, p = _pair(actual, predicted, "WAPE")
@@ -34,12 +31,10 @@ def calculate_wape(actual: Iterable[float], predicted: Iterable[float]) -> float
     if denominator == 0:
         return float("nan")
     return float(np.sum(np.abs(a - p)) / denominator * 100.0)
-
 def calculate_bias(actual: Iterable[float], predicted: Iterable[float]) -> float:
     """Sai so trung binh co dau (predicted - actual). Duong = du bao cao hon thuc te."""
     a, p = _pair(actual, predicted, "bias")
     return float(np.mean(p - a))
-
 def calculate_bias_pct(actual: Iterable[float], predicted: Iterable[float]) -> float:
     """Tong (predicted - actual) / tong actual x 100. Mau so 0 -> NaN."""
     a, p = _pair(actual, predicted, "bias_pct")
@@ -47,7 +42,6 @@ def calculate_bias_pct(actual: Iterable[float], predicted: Iterable[float]) -> f
     if denominator == 0:
         return float("nan")
     return float(np.sum(p - a) / denominator * 100.0)
-
 # điểm khởi đầu trượt
 def make_rolling_origin_frame(
     history: pd.DataFrame,
@@ -66,21 +60,18 @@ def make_rolling_origin_frame(
         raise ValueError("horizon va step phai >= 1.")
     hist = history[["store", "item", "date", "sales"]].copy()
     hist["date"] = pd.to_datetime(hist["date"]).astype("datetime64[ns]")
-
     first = pd.Timestamp(first_origin)
     last = pd.Timestamp(last_date)
     last_origin = last - pd.Timedelta(days=horizon)
     if last_origin < first:
         raise ValueError("Khoang thoi gian qua ngan cho mot origin day du.")
     origins = pd.date_range(first, last_origin, freq=f"{step}D").astype("datetime64[ns]")
-
     series = hist[["store", "item"]].drop_duplicates()
     grid = series.merge(pd.DataFrame({"origin_date": origins}), how="cross")
     grid = grid.merge(pd.DataFrame({"horizon": range(1, horizon + 1)}), how="cross")
     grid["forecast_date"] = (
         grid["origin_date"] + pd.to_timedelta(grid["horizon"], unit="D")
     ).astype("datetime64[ns]")
-
     truth = hist.rename(columns={"date": "forecast_date", "sales": "target_sales"})
     out = grid.merge(
         truth, on=["store", "item", "forecast_date"], how="left", validate="many_to_one"
@@ -91,7 +82,6 @@ def make_rolling_origin_frame(
     return out[columns].sort_values(
         ["store", "item", "origin_date", "horizon"]
     ).reset_index(drop=True)
-
 def build_reference(features: pd.DataFrame) -> pd.DataFrame:
     """Chuyen khung features (item, target_sales) thanh tham chieu (item_id, actual_sales)."""
     ref = features.rename(columns={"item": "item_id", "target_sales": "actual_sales"})
@@ -102,7 +92,6 @@ def build_reference(features: pd.DataFrame) -> pd.DataFrame:
     if ref.duplicated(KEY_LONG).any():
         raise ValueError("Tham chieu co khoa (store,item_id,origin,forecast,horizon) bi trung.")
     return ref.sort_values(KEY_LONG).reset_index(drop=True)
-
 # lược đồ dự báo
 def standardize_prediction_long(
     pred: pd.DataFrame, model_name: str | None = None
@@ -115,17 +104,14 @@ def standardize_prediction_long(
         if not model_name:
             raise ValueError("File du bao thieu cot model_name (hoac truyen --model-name).")
         df["model_name"] = model_name
-
     required = set(KEY_LONG + ["model_name", "predicted_sales"])
     missing = required - set(df.columns)
     if missing:
         raise ValueError(f"Du bao thieu cot: {sorted(missing)}")
-
     df["origin_date"] = pd.to_datetime(df["origin_date"]).astype("datetime64[ns]")
     df["forecast_date"] = pd.to_datetime(df["forecast_date"]).astype("datetime64[ns]")
     df["horizon"] = pd.to_numeric(df["horizon"], errors="raise").astype(int)
     df["predicted_sales"] = pd.to_numeric(df["predicted_sales"], errors="raise")
-
     if not df["horizon"].between(1, HORIZON_MAX).all():
         raise ValueError(f"horizon phai nam trong 1..{HORIZON_MAX}.")
     gap = (df["forecast_date"] - df["origin_date"]).dt.days
@@ -136,8 +122,6 @@ def standardize_prediction_long(
     if df.duplicated(KEY_LONG + ["model_name"]).any():
         raise ValueError("Du bao co khoa bi trung trong cung mot model_name.")
     return df
-
-
 def align_to_reference(pred_long: pd.DataFrame, reference: pd.DataFrame) -> pd.DataFrame:
     """Dam bao moi mo hinh du bao DUNG tap mau cua tham chieu, roi gan actual_sales."""
     ref_keys = reference[KEY_LONG]
@@ -168,7 +152,6 @@ def align_to_reference(pred_long: pd.DataFrame, reference: pd.DataFrame) -> pd.D
     return pd.concat(parts, ignore_index=True).sort_values(
         ["model_name"] + KEY_LONG
     ).reset_index(drop=True)
-
 # các bảng chỉ số
 def _grouped(frame: pd.DataFrame, group_columns: list[str], extended: bool) -> pd.DataFrame:
     rows = []
@@ -194,7 +177,6 @@ def _grouped(frame: pd.DataFrame, group_columns: list[str], extended: bool) -> p
                 row["bias_pct"] = calculate_bias_pct(sub["actual_sales"], sub["predicted_sales"])
             rows.append(row)
     return pd.DataFrame(rows)
-
 def evaluate_long(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """Tong the, theo item, theo horizon, theo item+horizon (moi mo hinh)."""
     missing = set(LONG_COLUMNS) - set(long.columns)
@@ -206,23 +188,19 @@ def evaluate_long(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
         "by_horizon": _grouped(long, ["horizon"], False),
         "by_item_horizon": _grouped(long, ["item_id", "horizon"], False),
     }
-
 def build_benchmark(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """Benchmark so sanh nhieu mo hinh: bang metrics + xep hang + mo hinh tot nhat."""
     tables = evaluate_long(long)
-
     overall = tables["overall"].copy()
     overall["rank_MAE"] = overall["MAE"].rank(method="min").astype(int)
     overall["rank_WAPE"] = overall["WAPE"].rank(method="min", na_option="bottom").astype(int)
     overall = overall.sort_values(["rank_WAPE", "model_name"]).reset_index(drop=True)
-
     by_item = tables["by_item"]
     valid = by_item.dropna(subset=["WAPE"])
     best = valid.loc[valid.groupby("item_id")["WAPE"].idxmin()]
     best_by_item = best[["item_id", "model_name", "MAE", "WAPE"]].rename(
         columns={"model_name": "best_model", "MAE": "best_MAE", "WAPE": "best_WAPE"}
     ).reset_index(drop=True)
-
     wape_by_horizon = tables["by_horizon"].pivot(
         index="horizon", columns="model_name", values="WAPE"
     ).reset_index()
@@ -231,7 +209,6 @@ def build_benchmark(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
         index="horizon", columns="model_name", values="MAE"
     ).reset_index()
     mae_by_horizon.columns.name = None
-
     return {
         **tables,
         "overall": overall,
@@ -239,18 +216,15 @@ def build_benchmark(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
         "wape_by_horizon": wape_by_horizon,
         "mae_by_horizon": mae_by_horizon,
     }
-
 # phân tích lỗi
 def error_analysis(long: pd.DataFrame, top_n: int = 10) -> dict[str, pd.DataFrame]:
     """Phan tich loi: theo thu (ngay du bao), thang, item, horizon, va cac o te nhat."""
     frame = long.copy()
     frame["day_of_week"] = frame["forecast_date"].dt.dayofweek.map(dict(enumerate(DOW_NAMES)))
     frame["month"] = frame["forecast_date"].dt.strftime("%Y-%m")
-
     by_dow = _grouped(frame, ["day_of_week"], True)
     by_dow["day_of_week"] = pd.Categorical(by_dow["day_of_week"], DOW_NAMES, ordered=True)
     by_dow = by_dow.sort_values(["model_name", "day_of_week"]).reset_index(drop=True)
-
     by_item_horizon = _grouped(frame, ["item_id", "horizon"], True)
     worst = (
         by_item_horizon.dropna(subset=["WAPE"])
@@ -266,8 +240,6 @@ def error_analysis(long: pd.DataFrame, top_n: int = 10) -> dict[str, pd.DataFram
         "by_horizon_bias": _grouped(frame, ["horizon"], True),
         "worst_item_horizon": worst,
     }
-
-
 # hợp đồng
 def reference_fingerprint(reference: pd.DataFrame) -> str:
     """SHA-256 cua tap khoa (origin/horizon/item) de B va C kiem tra dung cung mau."""
@@ -277,7 +249,6 @@ def reference_fingerprint(reference: pd.DataFrame) -> str:
     keys = keys.sort_values(KEY_LONG)
     payload = keys.to_csv(index=False).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
-
 def build_contract(reference: pd.DataFrame, split: str, models: list[str]) -> dict:
     return {
         "split": split,
@@ -296,7 +267,6 @@ def build_contract(reference: pd.DataFrame, split: str, models: list[str]) -> di
         "keys_sha256": reference_fingerprint(reference),
         "models": sorted(models),
     }
-
 # report
 def overall_to_markdown(overall: pd.DataFrame) -> str:
     """Bang MAE/WAPE cho bao cao, sinh tu ket qua that."""
@@ -305,7 +275,6 @@ def overall_to_markdown(overall: pd.DataFrame) -> str:
         wape = "NaN" if pd.isna(row.WAPE) else f"{row.WAPE:.2f}"
         lines.append(f"| {row.model_name} | {row.MAE:.3f} | {wape} | {row.rank_WAPE} |")
     return "\n".join(lines) + "\n"
-
 def write_benchmark(
     long: pd.DataFrame,
     reference: pd.DataFrame,
@@ -319,24 +288,20 @@ def write_benchmark(
     bench = build_benchmark(long)
     errors = error_analysis(long)
     written: dict[str, Path] = {}
-
     def save(name: str, frame: pd.DataFrame) -> None:
         path = out / name
         frame.to_csv(path, index=False)
         written[name] = path
-
     save(f"{prefix}_predictions_long.csv", long)
     for key in ["overall", "by_item", "by_horizon", "by_item_horizon",
                 "best_by_item", "wape_by_horizon", "mae_by_horizon"]:
         save(f"{prefix}_metrics_{key}.csv", bench[key])
     for key, frame in errors.items():
         save(f"{prefix}_errors_{key}.csv", frame)
-
     contract = build_contract(reference, split, list(long["model_name"].unique()))
     contract_path = out / f"{prefix}_contract.json"
     contract_path.write_text(json.dumps(contract, indent=2, ensure_ascii=False), encoding="utf-8")
     written[contract_path.name] = contract_path
-
     md = (
         f"# Bảng metrics ({split}) – sinh tự động\n\n"
         f"Mẫu: {contract['n_rows']:,} dòng, {contract['n_origins']} origin, "
