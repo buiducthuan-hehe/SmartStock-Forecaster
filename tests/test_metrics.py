@@ -9,25 +9,15 @@ from smartstock.model.algorithms.baselines import (
     generate_baseline_predictions,
     predictions_to_long,
 )
-
-
 def test_mae_known_values():
     assert calculate_mae([10, 20, 30], [12, 18, 33]) == pytest.approx(7 / 3)
-
-
 def test_wape_known_values():
     assert calculate_wape([10, 20, 30], [12, 18, 33]) == pytest.approx(11.6666666667)
-
-
 def test_wape_zero_denominator_returns_nan():
     assert np.isnan(calculate_wape([0, 0], [1, 2]))
-
-
 def test_metrics_reject_different_shapes():
     with pytest.raises(ValueError):
         calculate_mae([1, 2], [1])
-
-
 def test_last_value_and_seasonal_naive_follow_role_a_origins():
     dates = pd.date_range("2016-12-20", periods=20, freq="D")
     sales = np.arange(20, dtype=float) + 10
@@ -92,7 +82,6 @@ def test_seasonal_naive_does_not_use_future_relative_to_origin():
     result = generate_baseline_predictions(train, val, features)
     assert result.loc[0, "Seasonal_Naive"] == data.loc[11, "sales"]
 
-
 def test_validation_label_mismatch_is_rejected():
     dates = pd.date_range("2016-12-20", periods=20, freq="D")
     data = pd.DataFrame({
@@ -115,7 +104,6 @@ def test_validation_label_mismatch_is_rejected():
 
     with pytest.raises(ValueError, match="khong khop"):
         generate_baseline_predictions(train, val, features)
-
 
 def test_evaluation_outputs_all_required_groups():
     predictions = pd.DataFrame({
