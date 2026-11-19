@@ -45,7 +45,6 @@ def test_last_value_and_seasonal_naive_follow_role_a_origins():
         "sales": sales[12:],
     })
 
-    # One origin with 7 forecast horizons, matching Role A's A5 schema.
     origin = dates[11]
     forecast_dates = pd.date_range(origin + pd.Timedelta(days=1), periods=7)
     features = pd.DataFrame({
