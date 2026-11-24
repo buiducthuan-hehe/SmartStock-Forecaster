@@ -1,7 +1,7 @@
 # ROLE C — KIỂM TRA CUỐI & BÀN GIAO DỰ BÁO SMARTSTOCK
 
-> Đồ án: SmartStock-Forecaster · Vai trò C: Forecasting Models  
-> Nhánh: `feature/c-forecast-models` · Commit C6 đã push: `9d2d67a`  
+> Đồ án: SmartStock-Forecaster · Vai trò C: Forecasting Models
+> Nhánh: `feature/c-forecast-models` · Commit C6 đã push: `9d2d67a`
 > Trạng thái: C2–C6 đã chạy thành công trên máy thành viên C; C7 cần xác nhận trên máy và mở PR để nhóm review.
 
 ## 1. Tóm tắt cho nhóm (không nhầm Validation và Test)
