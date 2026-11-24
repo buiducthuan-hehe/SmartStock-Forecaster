@@ -1,0 +1,4 @@
+# Local model binaries and metadata are generated, never push them to GitHub.
+*
+!.gitkeep
+!.gitignore
