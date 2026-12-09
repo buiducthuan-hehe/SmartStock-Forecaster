@@ -238,3 +238,6 @@ venv/
 .venv/
 __pycache__/
 .ipynb_checkpoints/
+smartstock/data/raw_data/*.csv
+smartstock/data/processed/*.csv
+smartstock/data/processed/*.json
