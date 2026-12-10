@@ -6,3 +6,6 @@ lightgbm
 statsmodels
 jupyter
 pytest
+fastapi
+httpx
+uvicorn[standard]

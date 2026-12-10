@@ -241,3 +241,19 @@ __pycache__/
 smartstock/data/raw_data/*.csv
 smartstock/data/processed/*.csv
 smartstock/data/processed/*.json
+
+# Local integration files
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+SMARTSTOCK_INTEGRATION_SOURCE.txt
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Local backups and source exports
+*.bak
+*.before_upgrade
+*.pre-final.bak
+SMARTSTOCK_*SOURCE.txt
+

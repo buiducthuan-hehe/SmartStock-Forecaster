@@ -76,10 +76,10 @@ export async function fetchDashboard(itemId: number): Promise<DashboardData> {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const query = `item=${encodeURIComponent(itemId)}`;
+    const query = `item_id=${encodeURIComponent(itemId)}`;
     const [forecastResponse, inventoryResponse, suggestionResponse] = await Promise.all([
       request(`/forecast?${query}&days=7`, controller.signal),
-      request('/inventory', controller.signal),
+      request(`/inventory?${query}`, controller.signal),
       request(`/order-suggestion?${query}`, controller.signal),
     ]);
 
@@ -107,14 +107,14 @@ export async function fetchDashboard(itemId: number): Promise<DashboardData> {
 
     const inventoryRows = records(inventoryResponse, ['item_id', 'item', 'on_hand', 'quantity', 'stock']);
     const matchingInventory = inventoryRows.find((row) => numberField(row, ['item_id', 'item']) === itemId);
-    const inventoryRow = matchingInventory ?? (inventoryRows.length === 1 ? inventoryRows[0] : undefined);
+    const inventoryRow = matchingInventory;
     if (!inventoryRow) throw new Error(`API không trả tồn kho cho mặt hàng ${itemId}.`);
 
     const onHand = numberField(inventoryRow, ['on_hand', 'quantity', 'stock']);
     if (onHand === undefined || onHand < 0) throw new Error('Tồn kho API thiếu hoặc không hợp lệ.');
 
-    const suggestionRow = unwrapObject(suggestionResponse, ['order_qty', 'suggested_qty', 'quantity']);
-    const orderQuantity = suggestionRow && numberField(suggestionRow, ['order_qty', 'suggested_qty', 'quantity']);
+    const suggestionRow = unwrapObject(suggestionResponse, ['suggested_order_qty', 'order_qty', 'suggested_qty', 'quantity']);
+    const orderQuantity = suggestionRow && numberField(suggestionRow, ['suggested_order_qty', 'order_qty', 'suggested_qty', 'quantity']);
     if (!suggestionRow || orderQuantity === undefined || orderQuantity < 0) {
       throw new Error('Số lượng đề xuất API thiếu hoặc không hợp lệ.');
     }
