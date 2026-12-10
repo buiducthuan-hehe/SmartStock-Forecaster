@@ -257,3 +257,8 @@ SMARTSTOCK_INTEGRATION_SOURCE.txt
 *.pre-final.bak
 SMARTSTOCK_*SOURCE.txt
 
+
+# Versioned demo results
+!demo_assets/
+!demo_assets/*.csv
+
